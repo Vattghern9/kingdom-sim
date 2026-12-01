@@ -16,8 +16,25 @@ Tests/KingdomSimTests/        Determinism, economy, races, events
 App/Kingdom/                  SwiftUI iPhone app (iOS 16+)
 App/Info.plist
 project.yml                   XcodeGen project
+web/                          Telegram Mini App (Vite + TypeScript)
 .github/workflows/ci.yml      Linux tests and unsigned iOS build
+.github/workflows/pages.yml   Web tests, build, and GitHub Pages
 ```
+
+## Telegram Mini App
+
+`web/` is the same reign in a phone-sized page for Telegram and a normal browser. The simulation is a TypeScript port of `Sources/KingdomSim`: the same seed, including `42`, replays the same chronicle. The screen is in Russian. Names, and the chronicle sentences themselves, stay in the chronicle's English.
+
+```bash
+cd web
+npm ci
+npm test
+npm run dev
+```
+
+The dev server is only for a browser. Inside Telegram, open the GitHub Pages URL as a Mini App. The page calls `Telegram.WebApp.ready()` and `expand()`, follows `themeParams`, and uses the Back button and haptics when they exist. Closing the page keeps the reign in `localStorage`, and in Telegram Cloud Storage when that API is present.
+
+The site is published from `main` by `.github/workflows/pages.yml` with `base: /kingdom-sim/`. The public address is `https://<owner>.github.io/kingdom-sim/`. GitHub Pages has to be set to **GitHub Actions** as the source. A private repository can publish Pages only on a plan that includes it.
 
 A season is one step. The realm starts in Spring, Year 1. Needs are food, safety, and loyalty. Settlements keep food, wood, stone, ore, tools, and herbs. People remember one another with an opinion and a bond (kin, spouse, friend, rival).
 
