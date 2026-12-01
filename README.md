@@ -23,7 +23,7 @@ web/                          Telegram Mini App (Vite + TypeScript)
 
 ## Telegram Mini App
 
-`web/` is the same reign in a phone-sized page for Telegram and a normal browser. The simulation is a TypeScript port of `Sources/KingdomSim`: the same seed, including `42`, replays the same chronicle. The screen is in Russian. Names, and the chronicle sentences themselves, stay in the chronicle's English.
+`web/` is the same reign in a phone-sized page for Telegram and a normal browser. The simulation is a TypeScript port of `Sources/KingdomSim`: the same seed, including `42`, replays the same events. The screen and the chronicle are in Russian. Fantasy names stay in their original spelling, so the wording no longer matches the Swift sample.
 
 ```bash
 cd web

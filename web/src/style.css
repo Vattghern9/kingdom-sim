@@ -61,7 +61,13 @@ button {
   gap: 8px;
 }
 
-.title-row { align-items: baseline; }
+.title-row { align-items: center; }
+.title-copy { flex: 1; min-width: 0; }
+.portrait { display: block; flex: none; line-height: 0; }
+.portrait svg { width: 100%; height: 100%; display: block; }
+.portrait.sm { width: 44px; height: 54px; }
+.portrait.md { width: 56px; height: 68px; }
+.portrait.lg { width: 120px; height: 148px; margin-bottom: 8px; }
 
 .realm {
   flex: 1;

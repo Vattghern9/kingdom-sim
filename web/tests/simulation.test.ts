@@ -189,7 +189,7 @@ describe("kingdom simulation", () => {
     sim.step();
     const after = sim.people.reduce((sum, person) => sum + person.needs.food, 0);
     expect(after).toBeLessThan(before);
-    expect(sim.chronicle.some((entry) => entry.text.includes("granary"))).toBe(true);
+    expect(sim.chronicle.some((entry) => entry.text.includes("амбар"))).toBe(true);
     expect(sim.settlements.some((settlement) => settlement.hungry)).toBe(true);
   });
 
@@ -206,7 +206,7 @@ describe("kingdom simulation", () => {
     expect(sim.total("food")).toBeLessThan(beforeFood);
     expect(average(sim.people.map((person) => person.needs.safety))).toBeLessThan(beforeSafety);
     expect(sim.chronicle.length).toBeGreaterThan(beforeCount);
-    expect(sim.chronicle.at(-1)?.text.toLowerCase().includes("bandit")).toBe(true);
+    expect(sim.chronicle.at(-1)?.text.toLowerCase().includes("разбойник")).toBe(true);
   });
 
   it("drops opinion in a feud and raises it at a wedding", () => {
@@ -215,11 +215,11 @@ describe("kingdom simulation", () => {
     const beforeSpouses = sim.people.filter((person) => person.spouseID !== null).length;
     sim.testingFire("feud");
     expect(opinionSum(sim)).toBeLessThan(beforeOpinions);
-    expect(sim.chronicle.at(-1)?.text.toLowerCase().includes("feud")).toBe(true);
+    expect(sim.chronicle.at(-1)?.text.toLowerCase().includes("вражд")).toBe(true);
     expect(sim.eligibleWeddingPairs().length).toBeGreaterThan(0);
     sim.testingFire("wedding");
     expect(sim.people.filter((person) => person.spouseID !== null).length).toBeGreaterThan(beforeSpouses);
-    expect(sim.chronicle.at(-1)?.text.toLowerCase().includes("wed")).toBe(true);
+    expect(sim.chronicle.at(-1)?.text.toLowerCase().includes("сочетал")).toBe(true);
   });
 
   it("writes the race-flavored events", () => {
@@ -239,12 +239,12 @@ describe("kingdom simulation", () => {
       .join("\n")
       .toLowerCase();
     const halfling = sim.people.find((person) => person.race === "halfling")?.name.toLowerCase() ?? "___";
-    expect(text.includes("goblin") || text.includes("lifted") || text.includes("granary")).toBe(true);
-    expect(text.includes("orc")).toBe(true);
-    expect(text.includes("halfling") || text.includes(halfling)).toBe(true);
-    expect(text.includes("grudge")).toBe(true);
-    expect(text.includes("elf") || text.includes("grove") || text.includes("sylvan") || text.includes("tithe")).toBe(true);
-    expect(text.includes("human")).toBe(true);
+    expect(text.includes("гоблин") || text.includes("амбар")).toBe(true);
+    expect(text.includes("орк")).toBe(true);
+    expect(text.includes("полуросли") || text.includes(halfling)).toBe(true);
+    expect(text.includes("обид")).toBe(true);
+    expect(text.includes("эльф") || text.includes("рощ") || text.includes("десятин")).toBe(true);
+    expect(text.includes("люд") || text.includes("харти")).toBe(true);
     expect(sim.chronicle.length).toBeGreaterThan(start + 5);
   });
 
@@ -260,7 +260,7 @@ describe("kingdom simulation", () => {
     expect(sim.total("food")).toBeLessThan(foodBefore);
     sim.testingFire("plague");
     expect(average(sim.people.map((person) => person.needs.safety))).toBeLessThan(safetyBefore);
-    expect(sim.chronicle.some((entry) => entry.text.toLowerCase().includes("fever"))).toBe(true);
+    expect(sim.chronicle.some((entry) => entry.text.toLowerCase().includes("лихорадк"))).toBe(true);
   });
 
   it("stays inside bounds for 50 seasons and replays seed 42", () => {
@@ -279,17 +279,31 @@ describe("kingdom simulation", () => {
     expect(longRun.stepsTaken).toBe(50);
     expect(longRun.season).toBe("autumn");
     expect(longRun.year).toBe(13);
-    const text = longRun.chronicleText();
-    expect(text).toContain(
-      "Spring, Year 1: In the spring of year 1, Lord Warden Sylas Frostsong claimed the Sylvan Crown of Sylvarael.",
-    );
-    expect(text).toContain("Yselle Dewlight of Fernwake called Nika Mudcap of Anvilrest a knife-eared pest.");
-    expect(text).toContain("The dwarf Baldrik Ironvein cut Nika Mudcap's name into the grudge-book at Anvilrest.");
-    expect(text).toContain("The goblin Nika Mudcap was caught lightening the granary at Anvilrest.");
-    expect(text).toContain("The orc Hesk Blacktusk beat the war-drum at Redcairn.");
-    expect(text).toContain("The halfling Tam Puddlebrook laid out tables at Goldmead");
-    expect(text).toContain("Fever walked through Fernwake.");
-    expect(text).toContain("Nessa Stonehand and Nika Mudcap were wed at Anvilrest.");
+    expect(longRun.rulingRace).toBe("elf");
+    expect(longRun.realmName).toBe("Sylvarael");
+    expect(longRun.ruler?.name).toBe("Sylas Frostsong");
+    expect(longRun.ruler?.race).toBe("elf");
+    const text = longRun.chronicle.map((entry) => entry.text).join("\n");
+    for (const name of [
+      "Yselle Dewlight",
+      "Nika Mudcap",
+      "Fernwake",
+      "Baldrik Ironvein",
+      "Anvilrest",
+      "Hesk Blacktusk",
+      "Redcairn",
+      "Tam Puddlebrook",
+      "Goldmead",
+      "Nessa Stonehand",
+    ]) {
+      expect(text).toContain(name);
+    }
+    const nessa = longRun.people.find((person) => person.name === "Nessa Stonehand");
+    const nika = longRun.people.find((person) => person.name === "Nika Mudcap");
+    expect(nessa?.spouseID).toBe(nika?.id);
+    expect(text).not.toMatch(/\b(the|bandits|fever|feud|granary|wedding)\b/i);
+    expect(longRun.total("food")).toBeGreaterThan(0);
+    expect(longRun.chronicle.length).toBeGreaterThan(8);
   });
 
   it("keeps needs and stock in range over a long run", () => {

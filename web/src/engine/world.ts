@@ -14,9 +14,6 @@ import {
   hexDistance,
   lifeStage,
   prefers,
-  raceAdjective,
-  racePlural,
-  rankLabel,
   realmNames,
   realmTitle,
   rulerTitle,
@@ -34,6 +31,7 @@ import {
   refreshedBond,
   loyaltyTarget,
 } from "./data";
+import { bySex, raceAdj, racePlural, rankTitle, realmAccusative } from "./prose";
 import { SeededRNG, clampInt } from "./rng";
 
 export interface GeneratedWorld {
@@ -59,7 +57,7 @@ export function generateWorld(rng: SeededRNG): GeneratedWorld {
   linkFamilies(people, rng);
   seedRelations(people, rng);
   seedNeeds(people, regions, settlements, rulingRace, rng);
-  const opening = coronation(people, settlements, rulingRace, title);
+  const opening = coronation(people, settlements, rulingRace, realmName);
   return {
     rulingRace,
     realmName,
@@ -617,24 +615,26 @@ function seedNeeds(
   }
 }
 
-function coronation(people: Person[], settlements: Settlement[], rulingRace: Race, title: string): string {
+function coronation(people: Person[], settlements: Settlement[], rulingRace: Race, nameOfRealm: string): string {
   const ruler = people.find((person) => person.isRuler);
-  const rank = ruler ? rankLabel(ruler) : rulerTitle(rulingRace, "female");
-  const name = ruler?.name ?? "an unnamed heir";
-  let sentence = `In the spring of year 1, ${rank} ${name} claimed ${title}. The crown is ${raceAdjective(rulingRace)}.`;
+  const rank = ruler ? rankTitle(ruler) : rulerTitle(rulingRace, "female");
+  const name = ruler?.name ?? bySex(ruler?.sex ?? "female", "безымянный наследник", "безымянная наследница");
+  const took = ruler ? bySex(ruler.sex, "принял", "приняла") : "приняла";
+  let sentence = `Весной первого года ${rank} ${name} ${took} ${realmAccusative(rulingRace, nameOfRealm)}. Корона ${raceAdj(rulingRace)}.`;
   const moods: string[] = [];
   for (const race of RACES) {
     if (race === rulingRace) continue;
     const members = people.filter((person) => person.race === race).sort((a, b) => a.id - b.id);
     const sample = members[0];
     if (!sample) continue;
-    const home = settlements.find((settlement) => settlement.id === sample.homeSettlementID)?.name ?? "the marches";
+    const home = settlements.find((settlement) => settlement.id === sample.homeSettlementID)?.name ?? "окраине";
     const attitude = baselineAttitude(race, rulingRace);
+    const folk = racePlural(race);
     let mood: string;
-    if (attitude >= 10) mood = `${racePlural(race)} in ${home} raised a cup to the new crown`;
-    else if (attitude >= 0) mood = `${racePlural(race)} in ${home} kept their counsel and paid the first tax`;
-    else if (attitude >= -15) mood = `${racePlural(race)} in ${home} bowed, but not low`;
-    else mood = `${racePlural(race)} in ${home} counted the silver and did not cheer`;
+    if (attitude >= 10) mood = `${folk} в ${home} подняли кубок за новую корону`;
+    else if (attitude >= 0) mood = `${folk} в ${home} смолчали и уплатили первый налог`;
+    else if (attitude >= -15) mood = `${folk} в ${home} поклонились, но не низко`;
+    else mood = `${folk} в ${home} пересчитали серебро и не крикнули «слава»`;
     moods.push(mood);
   }
   if (moods.length > 0) sentence += ` ${moods.join(". ")}.`;
@@ -650,7 +650,7 @@ function fullName(race: Race, sex: "female" | "male", rng: SeededRNG, used: Set<
     used.add(base);
     return base;
   }
-  const younger = `${base} the Younger`;
+  const younger = `${base} ${sex === "female" ? "Младшая" : "Младший"}`;
   if (!used.has(younger)) {
     used.add(younger);
     return younger;

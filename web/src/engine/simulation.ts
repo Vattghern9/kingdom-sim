@@ -11,25 +11,32 @@ import {
   type Settlement,
   appetite,
   baselineAttitude,
-  bondLabel,
-  goodLabel,
   lifeStage,
   loyaltyInertia,
   loyaltyTarget,
   productionPercent,
-  raceAdjective,
-  racePlural,
-  raceSingular,
-  rankLabel,
   refreshedBond,
   safetyRecovery,
-  seasonLabel,
   traitProduction,
   baseYield,
   baselineOpinion,
   nextSeason,
-  terrainLabel,
 } from "./data";
+import {
+  INSULTS,
+  bondName,
+  bySex,
+  goodName,
+  goodPhrase,
+  joinList,
+  raceAdj,
+  raceAdjAcc,
+  racePlural,
+  raceSingular,
+  rankTitle,
+  seasonLand,
+  seasonName,
+} from "./prose";
 import { SeededRNG, clampInt, idiv } from "./rng";
 import { generateWorld } from "./world";
 
@@ -139,15 +146,15 @@ export class Simulation {
 
   chronicleText(): string {
     return this.chronicle
-      .map((entry) => `${seasonLabel(entry.season)}, Year ${entry.year}: ${entry.text}`)
+      .map((entry) => `${seasonName(entry.season)}, год ${entry.year}: ${entry.text}`)
       .join("\n");
   }
 
   summaryText(): string {
     const lines: string[] = [];
-    lines.push(`Now: ${seasonLabel(this.season)}, Year ${this.year}`);
-    lines.push(`Seasons resolved: ${this.stepsTaken}`);
-    lines.push("Population:");
+    lines.push(`Сейчас: ${seasonName(this.season)}, год ${this.year}`);
+    lines.push(`Сезонов прожито: ${this.stepsTaken}`);
+    lines.push("Население:");
     for (const race of RACES) lines.push(`  ${racePlural(race)}: ${this.population(race)}`);
     const count = Math.max(1, this.people.length);
     const food = idiv(
@@ -162,33 +169,33 @@ export class Simulation {
       this.people.reduce((sum, person) => sum + person.needs.loyalty, 0),
       count,
     );
-    lines.push(`Average needs: food ${food}, safety ${safety}, loyalty ${loyalty}`);
-    lines.push("Stockpiles:");
+    lines.push(`Средние нужды: еда ${food}, безопасность ${safety}, верность ${loyalty}`);
+    lines.push("Кладовые:");
     for (const settlement of this.settlements) {
-      const bits = GOODS.map((good) => `${goodLabel(good).toLowerCase()} ${settlement.stockpile.amount(good)}`);
-      const capital = settlement.isCapital ? " (capital)" : "";
-      const hunger = settlement.hungry ? " [hungry]" : "";
+      const bits = GOODS.map((good) => `${goodName(good)} ${settlement.stockpile.amount(good)}`);
+      const capital = settlement.isCapital ? " (столица)" : "";
+      const hunger = settlement.hungry ? " [голод]" : "";
       lines.push(`  ${settlement.name}${capital}${hunger}: ${bits.join(", ")}`);
     }
     const grievance = this.sharpestGrievance();
-    if (grievance) lines.push(`Sharpest grievance: ${grievance}`);
+    if (grievance) lines.push(`Острейшая обида: ${grievance}`);
     const bond = this.warmestBond();
-    if (bond) lines.push(`Warmest bond: ${bond}`);
+    if (bond) lines.push(`Теплейшая связь: ${bond}`);
     return lines.join("\n");
   }
 
   fullReport(): string {
     const lines: string[] = [];
-    lines.push(this.realmTitle.charAt(0).toUpperCase() + this.realmTitle.slice(1));
-    lines.push(`Ruling race: ${racePlural(this.rulingRace)}`);
-    if (this.ruler) lines.push(`${rankLabel(this.ruler)} ${this.ruler.name}`);
-    lines.push(`Seed: ${this.seed.toString()}`);
-    lines.push(`Souls: ${this.people.length}`);
+    lines.push(this.realmTitle);
+    lines.push(`Правящий народ: ${racePlural(this.rulingRace)}`);
+    if (this.ruler) lines.push(`${rankTitle(this.ruler)} ${this.ruler.name}`);
+    lines.push(`Зерно: ${this.seed.toString()}`);
+    lines.push(`Душ: ${this.people.length}`);
     lines.push("");
-    lines.push("--- Chronicle ---");
+    lines.push("--- Летопись ---");
     lines.push(this.chronicleText());
     lines.push("");
-    lines.push("--- Summary ---");
+    lines.push("--- Сводка ---");
     lines.push(this.summaryText());
     return lines.join("\n");
   }
@@ -416,7 +423,7 @@ export class Simulation {
         }
         if (this.settlements[index].hungry && this.settlements[index].stockpile.amount("food") >= need) {
           this.settlements[index].hungry = false;
-          this.record(`Bread is back in ${this.settlements[index].name}. The worst of the hunger has passed.`);
+          this.record(`В ${this.settlements[index].name} снова есть хлеб. Худший голод миновал.`);
         }
       } else {
         this.settlements[index].stockpile.remove("food", have);
@@ -453,27 +460,27 @@ export class Simulation {
         hungriest = personIndex;
       }
     }
-    if (hungriest === undefined) return `The granary at ${town} ran short.`;
+    if (hungriest === undefined) return `В амбаре ${town} не хватило хлеба.`;
     const person = this.people[hungriest];
-    let line = `The granary at ${town} ran short. ${person.name} went to bed unfed.`;
+    let line = `В амбаре ${town} не хватило хлеба. ${person.name} ${bySex(person.sex, "лёг", "легла")} спать ${bySex(person.sex, "голодным", "голодной")}.`;
     switch (person.race) {
       case "dwarf":
-        line += " A hungry dwarf starts a grudge without meaning to.";
+        line += ` ${bySex(person.sex, "Голодный дварф заводит обиду, сам того не желая.", "Голодная дварфийка заводит обиду, сама того не желая.")}`;
         break;
       case "goblin":
-        line += ` ${person.name} was seen measuring the neighbors' sacks.`;
+        line += ` ${person.name} видели за тем, как ${bySex(person.sex, "он мерил", "она мерила")} соседские мешки.`;
         break;
       case "orc":
-        line += " Empty pots make orcs look at the road.";
+        line += " Пустые котлы заставляют орков смотреть на дорогу.";
         break;
       case "elf":
-        line += " The elves called it a poor season for guests.";
+        line += " Эльфы назвали это плохим сезоном для гостей.";
         break;
       case "halfling":
-        line += " For a halfling, an empty pantry is a kind of fear.";
+        line += ` Для ${bySex(person.sex, "полурослика", "полурослицы")} пустая кладовая — род страха.`;
         break;
       case "human":
-        line += " Talk in the lane turned to the crown's tithe.";
+        line += " На улице заговорили о королевской десятине.";
         break;
     }
     return line;
@@ -536,10 +543,14 @@ export class Simulation {
       if (delta === 0) continue;
       const result = this.changeOpinion(source, this.people[target].id, delta);
       if (!logged && result.becameRival) {
-        this.record(`${this.people[source].name} now counts ${this.people[target].name} a rival.`);
+        this.record(
+          `${this.people[source].name} ${bySex(this.people[source].sex, "отныне считает", "отныне считает")} ${this.people[target].name} ${bySex(this.people[target].sex, "соперником", "соперницей")}.`,
+        );
         logged = true;
       } else if (!logged && result.becameFriend) {
-        this.record(`${this.people[source].name} has started to call ${this.people[target].name} a friend.`);
+        this.record(
+          `${this.people[source].name} ${bySex(this.people[source].sex, "начал", "начала")} звать ${this.people[target].name} ${bySex(this.people[target].sex, "другом", "подругой")}.`,
+        );
         logged = true;
       }
     }
@@ -563,7 +574,7 @@ export class Simulation {
     }
     if (!best) return undefined;
     const kind = this.person(best.from)?.relations.get(best.toward)?.kind ?? "acquaintance";
-    return `${this.name(best.from)} toward ${this.name(best.toward)} (${best.opinion}, ${bondLabel(kind).toLowerCase()})`;
+    return `${this.name(best.from)} к ${this.name(best.toward)} (${best.opinion}, ${bondName(kind)})`;
   }
 
   private warmestBond(): string | undefined {
@@ -584,7 +595,7 @@ export class Simulation {
     }
     if (!best) return undefined;
     const kind = this.person(best.from)?.relations.get(best.toward)?.kind ?? "acquaintance";
-    return `${this.name(best.from)} toward ${this.name(best.toward)} (${best.opinion}, ${bondLabel(kind).toLowerCase()})`;
+    return `${this.name(best.from)} к ${this.name(best.toward)} (${best.opinion}, ${bondName(kind)})`;
   }
 
   private resolveEvents(): void {
@@ -716,23 +727,26 @@ export class Simulation {
       ["tools", tools],
       ["wood", wood],
     ]);
-    let line = `Bandits struck ${settlement.name}`;
-    if (food + tools + wood === 0) line += " and found the stores already bare. They still bloodied the watch.";
-    else line += ` and made off with ${loot}.`;
+    let line = `Разбойники ударили по ${settlement.name}`;
+    if (food + tools + wood === 0) line += " и нашли кладовые уже пустыми. Стражу они всё же окровавили.";
+    else line += ` и унесли ${loot}.`;
     if (captain) {
-      line += captain.race === "orc" ? ` ${captain.name} met them with a spear-wall.` : ` ${captain.name} held the lane.`;
+      line +=
+        captain.race === "orc"
+          ? ` ${captain.name} ${bySex(captain.sex, "встретил", "встретила")} их стеной копий.`
+          : ` ${captain.name} ${bySex(captain.sex, "удержал", "удержала")} переулок.`;
     } else {
       line += this.rng.pick([
-        " There was no captain on the wall.",
-        " The watch was only a scatter of laborers.",
-        " Nobody had been set to guard the gate.",
+        " На стене не было капитана.",
+        " Дозор составляли лишь разрозненные работники.",
+        " У ворот никто не стоял.",
       ]);
     }
     const shaken = this.residents(settlement.id).reduce<Person | undefined>((best, person) => {
       if (!best || person.needs.safety < best.needs.safety) return person;
       return best;
     }, undefined);
-    if (shaken) line += ` ${shaken.name} has not slept since.`;
+    if (shaken) line += ` ${shaken.name} с тех пор не спит.`;
     this.record(line);
   }
 
@@ -747,9 +761,8 @@ export class Simulation {
     this.affectResidents(settlement.id, -10, 0, -3);
     const left = this.settlements[index].stockpile.amount("food");
     const terrainName = this.regions.find((region) => region.id === settlement.regionID)?.terrain;
-    const terrain = terrainName ? terrainLabel(terrainName).toLowerCase() : "fields";
     this.record(
-      `Blight took the ${seasonLabel(this.season).toLowerCase()} ${terrain} of ${settlement.name}. The granary lost ${loss} food and now holds ${left}.`,
+      `Мор взял ${seasonLand(this.season, terrainName)} у ${settlement.name}. Амбар потерял ${goodPhrase("food", loss)} и теперь держит ${goodPhrase("food", left)}.`,
     );
   }
 
@@ -763,16 +776,16 @@ export class Simulation {
       this.changeNeeds(pair[0], 0, 0, -3);
       this.changeNeeds(pair[1], 0, 0, -3);
     }
-    const insult = this.insult(this.people[pair[1]].race);
+    const insult = this.insult(this.people[pair[1]]);
     const homeA = this.settlementName(this.people[pair[0]].homeSettlementID);
     const homeB = this.settlementName(this.people[pair[1]].homeSettlementID);
     if (this.people[pair[0]].homeSettlementID === this.people[pair[1]].homeSettlementID) {
       this.record(
-        `${this.people[pair[0]].name} called ${this.people[pair[1]].name} a ${insult}. Words became a feud, and ${homeA} has started to take sides.`,
+        `${this.people[pair[0]].name} ${bySex(this.people[pair[0]].sex, "назвал", "назвала")} ${this.people[pair[1]].name} ${insult}. Слова стали враждой, и ${homeA} начал выбирать стороны.`,
       );
     } else {
       this.record(
-        `${this.people[pair[0]].name} of ${homeA} called ${this.people[pair[1]].name} of ${homeB} a ${insult}. The two are at feud.`,
+        `${this.people[pair[0]].name} из ${homeA} ${bySex(this.people[pair[0]].sex, "назвал", "назвала")} ${this.people[pair[1]].name} из ${homeB} ${insult}. Меж ними вражда.`,
       );
     }
   }
@@ -796,11 +809,11 @@ export class Simulation {
     const move = stay === left ? right : left;
     const townID = this.people[stay].homeSettlementID;
     this.people[move].homeSettlementID = townID;
-    let line = `${this.people[left].name} and ${this.people[right].name} were wed at ${this.settlementName(townID)}.`;
+    let line = `${this.people[left].name} и ${this.people[right].name} сочетались в ${this.settlementName(townID)}.`;
     if (this.people[left].race !== this.people[right].race) {
-      line += ` A ${raceSingular(this.people[left].race)} and a ${raceSingular(this.people[right].race)} shared the cup, and not every bench cheered.`;
+      line += ` ${cap(raceSingular(this.people[left].race, this.people[left].sex))} и ${raceSingular(this.people[right].race, this.people[right].sex)} разделили чашу, и не вся скамья рукоплескала.`;
     } else {
-      line += ` Their ${raceAdjective(this.people[left].race)} kin drank until the torches leaned.`;
+      line += ` Их ${raceAdj(this.people[left].race)} родня пила, пока факелы не клонились.`;
     }
     this.record(line);
   }
@@ -826,12 +839,18 @@ export class Simulation {
       this.changeNeeds(personIndex, food, safety, soothed ? -1 : -3);
       if (sickNames.length < 2) sickNames.push(this.people[personIndex].name);
     }
-    const named = sickNames.length === 0 ? "the lanes" : sickNames.join(" and ");
-    let line = `Fever walked through ${settlement.name}. ${named} sickened.`;
-    line += soothed ? ` Smoke of ${herbs} herbs cut the worst of it.` : " The herb stores were empty.";
-    if (folk.some((personIndex) => this.people[personIndex].race === "orc")) line += " The orcs shook it off faster than the rest.";
+    const named = sickNames.length === 0 ? "переулки" : sickNames.join(" и ");
+    const sickVerb =
+      sickNames.length === 0
+        ? "опустели"
+        : sickNames.length === 1
+          ? bySex(this.people.find((person) => person.name === sickNames[0])?.sex ?? "male", "занемог", "занемогла")
+          : "занемогли";
+    let line = `Лихорадка прошла по ${settlement.name}. ${named} ${sickVerb}.`;
+    line += soothed ? ` Дым ${herbs === 1 ? "одной меры" : `${herbs} мер`} трав смягчил худшее.` : " Запасы трав были пусты.";
+    if (folk.some((personIndex) => this.people[personIndex].race === "orc")) line += " Орки стряхнули её быстрее прочих.";
     if (forest && folk.some((personIndex) => this.people[personIndex].race === "elf")) {
-      line += " Elves sealed the grove paths and suffered less.";
+      line += " Эльфы затворили тропы рощи и пострадали меньше.";
     }
     this.record(line);
   }
@@ -857,11 +876,11 @@ export class Simulation {
       }
       if (this.people[source].race !== this.rulingRace) this.changeNeeds(source, 0, 0, -6);
     }
-    let line = `In ${this.settlementName(scene.settlementID)}, ${racePlural(scene.a).toLowerCase()} and ${racePlural(scene.b).toLowerCase()} refused to share a well.`;
+    let line = `В ${this.settlementName(scene.settlementID)} ${racePlural(scene.a).toLowerCase()} и ${racePlural(scene.b).toLowerCase()} отказались делить колодец.`;
     line +=
       scene.a === this.rulingRace || scene.b === this.rulingRace
-        ? ` The ${raceAdjective(this.rulingRace)} crown was cursed by name.`
-        : " Old hate needs little fuel.";
+        ? ` ${cap(raceAdjAcc(this.rulingRace))} корону проклинали по имени.`
+        : " Старой ненависти довольно искры.";
     this.record(line);
   }
 
@@ -893,17 +912,17 @@ export class Simulation {
       }
       if (thin) {
         this.record(
-          `The feast at ${settlement.name} was mostly speeches. ${racePlural(chosen[0])} and ${racePlural(chosen[1]).toLowerCase()} still left less angry.`,
+          `Пир в ${settlement.name} состоял почти из речей. ${racePlural(chosen[0])} и ${racePlural(chosen[1]).toLowerCase()} всё же разошлись менее злыми.`,
         );
       } else {
         this.record(
-          `A feast at ${settlement.name} put ${racePlural(chosen[0]).toLowerCase()} and ${racePlural(chosen[1]).toLowerCase()} at one table. Bellies and opinions warmed.`,
+          `Пир в ${settlement.name} посадил ${racePlural(chosen[0]).toLowerCase()} и ${racePlural(chosen[1]).toLowerCase()} за один стол. Согрелись и животы, и мнения.`,
         );
       }
     } else if (chosen.length === 1) {
       this.affectResidents(settlement.id, 0, 0, thin ? 2 : 5);
       this.record(
-        `The ${racePlural(chosen[0]).toLowerCase()} of ${settlement.name} feasted among themselves${thin ? ", thinly" : ""}. Loyalty climbed with the songs.`,
+        `${racePlural(chosen[0])} из ${settlement.name} пировали меж своими${thin ? ", скудно" : ""}. Верность росла вместе с песнями.`,
       );
     }
   }
@@ -924,12 +943,12 @@ export class Simulation {
     ]);
     const mined = this.territory(settlement.id).some((region) => region.terrain === "mountains" || region.terrain === "hills");
     let line = mined
-      ? `A gallery under ${settlement.name} gave way. Lost in the dark: ${lost}.`
-      : `A stone-slip buried the yard at ${settlement.name}. Lost in the rubble: ${lost}.`;
+      ? `Штольня под ${settlement.name} осела. В темноте потеряно: ${lost}.`
+      : `Камнепад засыпал двор ${settlement.name}. В завале потеряно: ${lost}.`;
     const dwarf = this.people.find((person) => person.homeSettlementID === settlement.id && person.race === "dwarf");
     line += dwarf
-      ? ` ${dwarf.name} swears the mountain took an insult and will answer in ore.`
-      : " The diggers will not go back down this season.";
+      ? ` ${dwarf.name} ${bySex(dwarf.sex, "клянётся", "клянётся")}, что гора приняла оскорбление и ответит рудой.`
+      : " Копатели в этот сезон вниз не пойдут.";
     this.record(line);
   }
 
@@ -953,11 +972,11 @@ export class Simulation {
     const grove = this.territory(settlement.id).some((region) => region.terrain === "forest");
     if (grove) {
       this.record(
-        `${elf.name} and the elves opened the grove at ${settlement.name}. ${herbs} herbs and ${food} food came in with a strange calm.`,
+        `${elf.name} и эльфы открыли рощу у ${settlement.name}. Пришли ${goodPhrase("herbs", herbs)} и ${goodPhrase("food", food)}, и странный покой.`,
       );
     } else {
       this.record(
-        `${elf.name} sang the old grove-songs over ${settlement.name}. Even without a forest, ${herbs} herbs and a quieter night followed.`,
+        `${elf.name} ${bySex(elf.sex, "спел", "спела")} старые песни рощи над ${settlement.name}. Даже без леса явились ${goodPhrase("herbs", herbs)} и более тихая ночь.`,
       );
     }
   }
@@ -974,7 +993,7 @@ export class Simulation {
     const town = this.settlements[index].name;
     if (sneaky) {
       this.record(
-        `The goblin ${this.people[thiefIndex].name} lifted ${this.listGoods([["food", food]])} from ${town} and left only a bent nail. Nobody can prove it, and everybody knows.`,
+        `${cap(raceSingular(this.people[thiefIndex].race, this.people[thiefIndex].sex))} ${this.people[thiefIndex].name} ${bySex(this.people[thiefIndex].sex, "унёс", "унесла")} ${this.listGoods([["food", food]])} из ${town} и ${bySex(this.people[thiefIndex].sex, "оставил", "оставила")} лишь гнутый гвоздь. Доказать некому, а знают все.`,
       );
     } else {
       this.changeNeeds(thiefIndex, 0, 0, -3);
@@ -997,9 +1016,8 @@ export class Simulation {
         ["food", food],
         ["tools", tools],
       ]);
-      const verb = food > 0 && tools > 0 ? "were" : "was";
-      let line = `The goblin ${this.people[thiefIndex].name} was caught lightening the granary at ${town}. ${loot} ${verb} gone anyway.`;
-      if (victim !== undefined) line += ` ${this.people[victim].name} will remember the hands that took it.`;
+      let line = `${cap(raceSingular(this.people[thiefIndex].race, this.people[thiefIndex].sex))} ${this.people[thiefIndex].name} ${bySex(this.people[thiefIndex].sex, "попался", "попалась")}, облегчая амбар в ${town}. Пропало: ${loot}.`;
+      if (victim !== undefined) line += ` ${this.people[victim].name} запомнит руки, что это взяли.`;
       this.record(line);
     }
   }
@@ -1020,7 +1038,7 @@ export class Simulation {
       }
     }
     this.record(
-      `The orc ${this.people[leaderIndex].name} beat the war-drum at ${this.settlements[index].name}. Orc spears made the palisade feel taller, and every other race a little smaller. The muster ate ${eaten} food.`,
+      `${cap(raceSingular(this.people[leaderIndex].race, this.people[leaderIndex].sex))} ${this.people[leaderIndex].name} ${bySex(this.people[leaderIndex].sex, "ударил", "ударила")} в военный барабан в ${this.settlements[index].name}. Орочьи копья сделали частокол выше, а всякий иной народ — меньше. Сбор съел ${goodPhrase("food", eaten)}.`,
     );
   }
 
@@ -1043,14 +1061,14 @@ export class Simulation {
         this.changeOpinion(target, this.people[source].id, bump);
       }
     }
-    const rulerWord = raceAdjective(this.rulingRace);
+    const host = this.people[hostIndex];
     if (thin) {
       this.record(
-        `The halfling ${this.people[hostIndex].name} tried to lay a table at ${this.settlements[index].name}, but the cellars were already scraped. The ${rulerWord} toast was polite and short.`,
+        `${cap(raceSingular(host.race, host.sex))} ${host.name} ${bySex(host.sex, "хотел", "хотела")} накрыть стол в ${this.settlements[index].name}, но погреба уже выскребли. Тост за ${raceAdjAcc(this.rulingRace)} корону вышел вежливым и коротким.`,
       );
     } else {
       this.record(
-        `The halfling ${this.people[hostIndex].name} laid out tables at ${this.settlements[index].name} until even the ${rulerWord} toast was sincere. The cellars noticed.`,
+        `${cap(raceSingular(host.race, host.sex))} ${host.name} ${bySex(host.sex, "накрыл", "накрыла")} столы в ${this.settlements[index].name}, пока даже тост за ${raceAdjAcc(this.rulingRace)} корону не стал искренним. Погреба это заметили.`,
       );
     }
   }
@@ -1082,7 +1100,7 @@ export class Simulation {
       this.settlements[homeIndex].stockpile.add("ore", 2);
     }
     this.record(
-      `The dwarf ${this.people[dwarfIndex].name} cut ${this.people[target].name}'s name into the grudge-book at ${this.settlementName(this.people[dwarfIndex].homeSettlementID)}. The picks rang harder, and the hall went quiet when ${this.people[target].name} passed.`,
+      `${cap(raceSingular(this.people[dwarfIndex].race, this.people[dwarfIndex].sex))} ${this.people[dwarfIndex].name} ${bySex(this.people[dwarfIndex].sex, "вырезал", "вырезала")} имя ${this.people[target].name} в книгу обид в ${this.settlementName(this.people[dwarfIndex].homeSettlementID)}. Кирки зазвенели гуще, и зал замолкал, когда ${this.people[target].name} ${bySex(this.people[target].sex, "проходил", "проходила")}.`,
     );
   }
 
@@ -1100,8 +1118,12 @@ export class Simulation {
         this.changeNeeds(personIndex, 0, 0, -6);
         if (this.ruler && this.people[personIndex].id !== this.ruler.id) this.changeOpinion(personIndex, this.ruler.id, -8);
       }
-      const rulerName = this.ruler ? `${rankLabel(this.ruler)} ${this.ruler.name}` : "the crown";
-      this.record(`Elves of ${town} refused ${rulerName}'s tithe, citing grove-right. ${wood} wood spoiled in a ditch, and their loyalty cooled.`);
+      const claim = this.ruler
+        ? `которую ${bySex(this.ruler.sex, "требовал", "требовала")} ${rankTitle(this.ruler)} ${this.ruler.name}`
+        : "которую требовала корона";
+      this.record(
+        `Эльфы ${town} отвергли десятину, ${claim}, и сослались на право рощи. ${cap(goodPhrase("wood", wood))} сгинуло в канаве, и их верность остыла.`,
+      );
     } else {
       const taxed = this.settlements.filter(
         (settlement) =>
@@ -1111,7 +1133,7 @@ export class Simulation {
       const elsewhere = this.settlements.filter((settlement) => !settlement.isCapital);
       const pool = taxed.length === 0 ? elsewhere : taxed;
       if (pool.length === 0) {
-        this.record("The sylvan tithe was counted in the capital and then forgiven. Even elves tire of taxing themselves.");
+        this.record("Лесную десятину сосчитали в столице и простили. Даже эльфы устают облагать сами себя.");
         return;
       }
       const settlement = this.rng.pick(pool);
@@ -1129,8 +1151,8 @@ export class Simulation {
           this.changeNeeds(personIndex, 0, 0, 3);
         }
       }
-      const payer = others.length > 0 ? racePlural(this.people[others[0]].race) : "The village";
-      this.record(`The sylvan tithe fell on ${settlement.name}. ${payer} paid ${food} food and muttered under the trees.`);
+      const payer = others.length > 0 ? racePlural(this.people[others[0]].race) : "Деревня";
+      this.record(`Лесная десятина пала на ${settlement.name}. ${payer} ${payer === "Деревня" ? "уплатила" : "уплатили"} ${goodPhrase("food", food)} и ${payer === "Деревня" ? "пробормотала" : "пробормотали"} под деревьями.`);
     }
   }
 
@@ -1151,9 +1173,10 @@ export class Simulation {
         if (!otherRace) otherRace = this.people[personIndex].race;
       }
     }
-    const rulerName = this.ruler ? `${rankLabel(this.ruler)} ${this.ruler.name}` : "The crown";
-    let line = `${rulerName} granted ${settlement.name} a human charter. Humans cheered.`;
-    if (otherRace) line += ` ${racePlural(otherRace)} read every clause twice.`;
+    const rulerName = this.ruler ? `${rankTitle(this.ruler)} ${this.ruler.name}` : "Корона";
+    const granted = this.ruler ? bySex(this.ruler.sex, "даровал", "даровала") : "даровала";
+    let line = `${cap(rulerName)} ${granted} ${settlement.name} человеческую хартию. Люди ликовали.`;
+    if (otherRace) line += ` ${racePlural(otherRace)} перечитали каждый пункт дважды.`;
     this.record(line);
   }
 
@@ -1171,9 +1194,9 @@ export class Simulation {
       (person) => person.homeSettlementID === settlement.id && (person.role === "hunter" || person.traits.includes("hunter")),
     );
     if (hunter) {
-      this.record(`${hunter.name} and the hunters of ${settlement.name} brought down a great beast. The smokehouses took in ${food} food.`);
+      this.record(`${hunter.name} и охотники ${settlement.name} завалили большого зверя. В коптильни легло ${goodPhrase("food", food)}.`);
     } else {
-      this.record(`Hunters out of ${settlement.name} brought down a great beast. The smokehouses took in ${food} food.`);
+      this.record(`Охотники из ${settlement.name} завалили большого зверя. В коптильни легло ${goodPhrase("food", food)}.`);
     }
   }
 
@@ -1292,37 +1315,21 @@ export class Simulation {
     return { settlementID: scene.settlementID, a: scene.a, b: scene.b };
   }
 
-  private insult(race: Race): string {
-    switch (race) {
-      case "human":
-        return this.rng.pick(["soft-handed clerk", "tax-fed lordling", "unscarred farmer"]);
-      case "elf":
-        return this.rng.pick(["rootless twig", "moon-struck idler", "leaf-eared snob"]);
-      case "dwarf":
-        return this.rng.pick(["gold-blind mole", "tunnel rat", "beard with a grudge"]);
-      case "orc":
-        return this.rng.pick(["mad dog", "tusked brute", "camp raider"]);
-      case "halfling":
-        return this.rng.pick(["pantry thief", "soft little mayor", "pie-addled rustic"]);
-      case "goblin":
-        return this.rng.pick(["finger-taking sneak", "muck-born cheat", "knife-eared pest"]);
-    }
+  private insult(person: Person): string {
+    const pair = this.rng.pick(INSULTS[person.race]);
+    return person.sex === "female" ? pair[1] : pair[0];
   }
 
   private listGoods(amounts: [Good, number][]): string {
     const parts: string[] = [];
     for (const good of GOODS) {
       const amount = amounts.find((item) => item[0] === good)?.[1] ?? 0;
-      if (amount > 0) parts.push(quantityPhrase(good, amount));
+      if (amount > 0) parts.push(goodPhrase(good, amount));
     }
-    if (parts.length === 0) return "nothing of value";
-    if (parts.length === 1) return parts[0];
-    if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
-    return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
+    return joinList(parts);
   }
 }
 
-function quantityPhrase(good: Good, amount: number): string {
-  if (good === "tools") return amount === 1 ? "1 tool" : `${amount} tools`;
-  return `${amount} ${goodLabel(good).toLowerCase()}`;
+function cap(text: string): string {
+  return text.length === 0 ? text : text.charAt(0).toUpperCase() + text.slice(1);
 }

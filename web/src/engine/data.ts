@@ -436,17 +436,17 @@ export function realmNames(race: Race): string[] {
 export function realmTitle(race: Race, name: string): string {
   switch (race) {
     case "human":
-      return `the Kingdom of ${name}`;
+      return `Королевство ${name}`;
     case "elf":
-      return `the Sylvan Crown of ${name}`;
+      return `Лесная корона ${name}`;
     case "dwarf":
-      return `the Hold of ${name}`;
+      return `Твердыня ${name}`;
     case "orc":
-      return `the Warband of ${name}`;
+      return `Рать ${name}`;
     case "halfling":
-      return `the Shire of ${name}`;
+      return `Предел ${name}`;
     case "goblin":
-      return `the Turf of ${name}`;
+      return `Делянка ${name}`;
   }
 }
 

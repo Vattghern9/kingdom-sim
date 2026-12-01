@@ -28,6 +28,7 @@ import {
   ruTrait,
 } from "./i18n";
 import { loadSave, parseSeed, randomSeed, writeSave, type SaveGame, type Speed, type Tab } from "./storage";
+import { portraitSvg, type PortraitSubject } from "./portrait";
 import { bindBack, bootTelegram, haptic, syncBack } from "./telegram";
 
 const SPEEDS: Record<Speed, { ms: number; label: string }> = {
@@ -140,11 +141,14 @@ function render(): void {
     <div class="shell">
       <header class="header">
         <div class="title-row">
-          <h1 class="realm">${esc(current.realmName)}</h1>
+          ${current.ruler ? portrait(current.ruler, "md") : ""}
+          <div class="title-copy">
+            <h1 class="realm">${esc(current.realmName)}</h1>
+            <div class="crown">${esc(ruRaceAdj(current.rulingRace))} ${ru.crown} · ${esc(rulerLine(current))}</div>
+            <div class="status">${esc(ruSeason(current.season))}, ${ru.year} ${current.year} · ${current.people.length} ${ru.souls} · ${ru.food} ${current.total("food")} · ${ru.seed.toLowerCase()} ${current.seed}</div>
+          </div>
           <button class="text-btn solid" data-action="reign">${ru.newReign}</button>
         </div>
-        <div class="crown">${esc(ruRaceAdj(current.rulingRace))} ${ru.crown} · ${esc(rulerLine(current))}</div>
-        <div class="status">${esc(ruSeason(current.season))}, ${ru.year} ${current.year} · ${current.people.length} ${ru.souls} · ${ru.food} ${current.total("food")} · ${ru.seed.toLowerCase()} ${current.seed}</div>
       </header>
       <nav class="tabs" aria-label="Разделы">
         ${(["map", "people", "chronicle"] as Tab[]).map((tab) => `<button class="tab${state.tab === tab ? " active" : ""}" data-tab="${tab}">${ru[tab]}</button>`).join("")}
@@ -231,7 +235,7 @@ function peopleView(current: Simulation): string {
 function chronicleView(current: Simulation): string {
   if (current.chronicle.length === 0) return `<p class="pad hint">${ru.emptyChronicle}</p>`;
   const entries = [...current.chronicle].reverse();
-  return `<div class="list"><p class="hint">${ru.newest}. ${ru.chronicleNote}</p>${entries
+  return `<div class="list"><p class="hint">${ru.newest}</p>${entries
     .map(
       (entry) => `<article class="entry"><div class="when">${esc(ruSeason(entry.season))}, ${ru.year} ${entry.year}</div><p>${esc(entry.text)}</p></article>`,
     )
@@ -290,7 +294,8 @@ function personSheet(current: Simulation, personId: number): string {
   const links = relationshipsSorted(person);
   return sheetFrame(
     ruRank(person),
-    `<h2>${esc(person.name)}</h2>
+    `${portrait(person, "lg")}
+     <h2>${esc(person.name)}</h2>
      <div class="sub"><span class="race-pill" style="color:${RACE_COLOR[person.race]}">${ruRace(person.race)}</span><span class="crown">${esc(ruRank(person))}</span></div>
      <p class="meta">${person.age} лет · ${ruStage(lifeStage(person))} · ${esc(home)}</p>
      <p>${esc(ruBlurb(person.race))}</p>
@@ -323,6 +328,7 @@ function sheetFrame(title: string, body: string): string {
 function personButton(current: Simulation, person: Person, homeName?: string): string {
   const home = homeName ?? current.settlement(person.homeSettlementID)?.name ?? "";
   return `<button class="card person" data-person="${person.id}">
+    ${portrait(person, "sm")}
     <span class="grow"><h3>${esc(person.name)}</h3><span class="sub"><span class="race-pill" style="color:${RACE_COLOR[person.race]}">${ruRace(person.race)}</span><span class="crown">${esc(ruRank(person))}</span><span class="hint">${esc(home)}</span></span></span>
     <span class="mini-needs">${mini(person.needs.food)}${mini(person.needs.safety)}${mini(person.needs.loyalty)}</span>
   </button>`;
@@ -496,6 +502,18 @@ function persist(immediate = false): void {
   };
   if (immediate) write();
   else persistTimer = window.setTimeout(write, 250);
+}
+
+function portrait(person: Person, size: "sm" | "md" | "lg"): string {
+  const subject: PortraitSubject = {
+    id: person.id,
+    race: person.race,
+    sex: person.sex,
+    age: person.age,
+    isRuler: person.isRuler,
+    loyalty: person.needs.loyalty,
+  };
+  return `<span class="portrait ${size}">${portraitSvg(subject)}</span>`;
 }
 
 function rulerLine(current: Simulation): string {
