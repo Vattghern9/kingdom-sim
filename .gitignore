@@ -1,0 +1,12 @@
+.build/
+.swiftpm/
+build/
+DerivedData/
+Payload/
+*.ipa
+.DS_Store
+xcuserdata/
+*.xcuserstate
+*.xcodeproj/
+.idea/
+*.swp

@@ -1,0 +1,57 @@
+name: Kingdom
+options:
+  bundleIdPrefix: com.kingdomsim
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: ""
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGNING_ALLOWED: NO
+    ENABLE_BITCODE: NO
+packages:
+  KingdomSim:
+    path: .
+targets:
+  Kingdom:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/Kingdom
+    dependencies:
+      - package: KingdomSim
+        product: KingdomSim
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kingdomsim.kingdom
+        PRODUCT_NAME: Kingdom
+        INFOPLIST_FILE: App/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_PREVIEWS: YES
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
+        DEVELOPMENT_TEAM: ""
+        ENABLE_BITCODE: NO
+schemes:
+  Kingdom:
+    build:
+      targets:
+        Kingdom: all
+    run:
+      config: Debug
+    archive:
+      config: Release
